@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Pulse | Dashboard</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <div class="logo-area">
+                    <div class="logo-icon">
+                        <i data-lucide="database" class="logo-svg"></i>
+                        <span class="pulse-dot"></span>
+                    </div>
+                    <div>
+                        <h1>BigQuery <span class="gradient-text">Release Pulse</span></h1>
+                        <p class="subtitle">Real-time BigQuery release notes tracker & sharing tool</p>
+                    </div>
+                </div>
+                
+                <div class="header-actions">
+                    <!-- Theme Toggle -->
+                    <button id="theme-toggle" class="btn-icon" title="Toggle Theme">
+                        <i data-lucide="sun" class="sun-icon"></i>
+                        <i data-lucide="moon" class="moon-icon"></i>
+                    </button>
+                    
+                    <!-- Refresh Button -->
+                    <button id="refresh-btn" class="btn-primary">
+                        <i data-lucide="refresh-cw" class="refresh-icon"></i>
+                        <span>Refresh Notes</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Stats & Controls Section -->
+        <section class="controls-section">
+            <div class="search-filter-bar">
+                <div class="search-box">
+                    <i data-lucide="search" class="search-icon"></i>
+                    <input type="text" id="search-input" placeholder="Search updates (e.g. Gemini, partition, JSON)...">
+                    <button id="clear-search" class="clear-btn" style="display: none;">
+                        <i data-lucide="x"></i>
+                    </button>
+                </div>
+                
+                <div class="status-indicator">
+                    <span class="status-dot green"></span>
+                    <span id="cache-status-text">Synced</span>
+                    <span class="separator">•</span>
+                    <span id="last-updated-text">Just now</span>
+                </div>
+            </div>
+
+            <!-- Category Filters -->
+            <div class="filters-container">
+                <span class="filter-label">Filter Category:</span>
+                <div class="filter-tags" id="category-filters">
+                    <button class="filter-tag active" data-category="all">
+                        <i data-lucide="layers" class="tag-icon"></i> All
+                    </button>
+                    <button class="filter-tag" data-category="Feature">
+                        <i data-lucide="zap" class="tag-icon text-feature"></i> Features
+                    </button>
+                    <button class="filter-tag" data-category="Change">
+                        <i data-lucide="shuffle" class="tag-icon text-change"></i> Changes
+                    </button>
+                    <button class="filter-tag" data-category="Fix">
+                        <i data-lucide="check-circle" class="tag-icon text-fix"></i> Fixes
+                    </button>
+                    <button class="filter-tag" data-category="Deprecation">
+                        <i data-lucide="alert-triangle" class="tag-icon text-deprecation"></i> Deprecations
+                    </button>
+                    <button class="filter-tag" data-category="Issue">
+                        <i data-lucide="help-circle" class="tag-icon text-issue"></i> Issues
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Feed Grid -->
+        <main class="feed-section">
+            <!-- Loading State -->
+            <div id="loading-state" class="loading-state">
+                <div class="spinner-container">
+                    <div class="double-bounce1"></div>
+                    <div class="double-bounce2"></div>
+                </div>
+                <p>Parsing latest BigQuery release notes...</p>
+            </div>
+
+            <!-- Error State -->
+            <div id="error-state" class="error-state" style="display: none;">
+                <i data-lucide="alert-octagon" class="error-icon"></i>
+                <h3>Oops! Something went wrong</h3>
+                <p id="error-message">Could not fetch release notes from the server.</p>
+                <button id="retry-btn" class="btn-outline">
+                    <i data-lucide="rotate-ccw"></i> Retry Fetch
+                </button>
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="empty-state" style="display: none;">
+                <i data-lucide="search-code" class="empty-icon"></i>
+                <h3>No release notes found</h3>
+                <p>Try adjusting your search filters or check back later.</p>
+            </div>
+
+            <!-- Feed Content -->
+            <div id="feed-content" class="feed-content" style="display: none;">
+                <!-- Dynamically generated entries will go here -->
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>Made with ❤️ &bull; Powered by BigQuery Atom Feed</p>
+        </footer>
+
+        <!-- Floating Multi-Tweet Bar / Composer Drawer -->
+        <div id="tweet-drawer" class="tweet-drawer">
+            <div class="drawer-header">
+                <div class="drawer-title">
+                    <i data-lucide="twitter" class="twitter-blue-icon"></i>
+                    <h3>Tweet Composer <span id="selection-count" class="badge">1 selected</span></h3>
+                </div>
+                <button id="close-drawer" class="btn-close">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            
+            <div class="drawer-body">
+                <div class="tweet-composer-area">
+                    <textarea id="tweet-textarea" rows="4" placeholder="Edit your tweet text..."></textarea>
+                    
+                    <div class="composer-controls">
+                        <div class="character-counter" id="char-counter">
+                            <span id="char-count">0</span>/280
+                        </div>
+                        
+                        <div class="helper-text">
+                            <i data-lucide="info" class="info-icon"></i> Let's post it directly to X/Twitter!
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="drawer-actions">
+                    <button id="clear-selection-btn" class="btn-text">
+                        Clear Selection
+                    </button>
+                    <button id="tweet-intent-btn" class="btn-tweet-now">
+                        <i data-lucide="send" class="btn-icon-left"></i> Compose on X
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
